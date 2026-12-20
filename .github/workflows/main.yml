@@ -1,0 +1,42 @@
+name: tg-ai-answer
+
+on:
+  workflow_dispatch:
+    inputs:
+      armed:
+        description: "Start answering? (false = listen only)"
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+# never run two copies with the same session (Telegram kills the session if you do)
+concurrency:
+  group: tg-ai-answer
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160      # stops itself after ~2h40m
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install telethon
+
+      - name: Run listener
+        env:
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+          SESSION_STRING: ${{ secrets.SESSION_STRING }}
+          CHANNEL: ${{ secrets.CHANNEL }}
+          AI_BOT: ${{ secrets.AI_BOT }}
+          TARGET: ${{ secrets.TARGET }}      # leave empty to comment under the post
+          ARMED: ${{ inputs.armed || 'false' }}
+          # --- backup mode (edit per repo) ---
+          BACKUP_DELAY: "0"          # primary = 0 | backup 1 = 6 | backup 2 = 10
+          OTHER_ACCOUNTS: ""         # numeric ids of the OTHER accounts, e.g. "111111111,222222222"
+        run: python -u tg_ai_answer.py
